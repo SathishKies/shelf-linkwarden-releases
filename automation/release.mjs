@@ -39,7 +39,10 @@ if(publishing){
     const api=path=>JSON.parse(execFileSync('gh',['api','repos/'+urls.repo+path],{cwd:work,env:ghEnv,encoding:'utf8'}))
     const repo=api('')
     const sameRepo=env.GITHUB_ACTIONS==='true' && env.GITHUB_REPOSITORY===urls.repo
-    assert(repo.visibility==='public' && !repo.archived && (repo.permissions?.push ?? sameRepo),'Use a public downloads repository with write access')
+    // The Actions installation token uses the workflow's contents: write permission.
+    // Repository user permissions can report push=false for this token.
+    assert(repo.visibility==='public' && !repo.archived && repo.full_name===urls.repo,'Unexpected release repository')
+    assert(sameRepo || repo.permissions?.push,'Use a downloads repository with write access')
     assert(!api('/releases?per_page=100').some(r=>r.tag_name==='v'+version),'Release or draft already exists. Inspect it before signing again.')
   }
   else assert(target && existsSync(target),'Set SHELF_STATIC_DIR to a mounted web directory')
