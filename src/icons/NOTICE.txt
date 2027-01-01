@@ -1,0 +1,8 @@
+Linkwarden by selfh.st and contributors (selfh.st Icons), licensed under CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+https://www.svgnexus.com/es/icons/selfhst-icons/linkwarden
+Brand asset rasterized at four sizes. Linkwarden trademarks belong to their owners.
+Shelf is an independent client.
+Collection geometry derived from Lucide. See LUCIDE-LICENSE.txt.
+
+Phosphor Icons 2.1.1. See PHOSPHOR-LICENSE.txt.
