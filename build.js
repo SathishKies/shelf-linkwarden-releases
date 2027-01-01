@@ -16,7 +16,7 @@ for (const target of ['chrome','firefox']) {
     incognito:'not_allowed',
     background:chrome ? {service_worker:'background.js',type:'module'} :
       {scripts:['background.js'],type:'module'},
-    ...(chrome ? {minimum_chrome_version:'120'} : {
+    ...(chrome ? {minimum_chrome_version:'120',...(config.chromium_update_url ? {update_url:config.chromium_update_url} : {})} : {
       browser_specific_settings:{gecko_android:{strict_min_version:"142.0"},gecko:{...(config.update_url ? {update_url:config.update_url} : {}),id:'shelf-linkwarden@local.invalid',strict_min_version:'140.0',
         data_collection_permissions:{required:['browsingActivity','authenticationInfo','bookmarksInfo','searchTerms']}}}
     })
