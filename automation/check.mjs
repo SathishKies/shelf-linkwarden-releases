@@ -1,4 +1,6 @@
 import {test} from 'node:test'
+import {generateKeyPairSync,createHash} from 'node:crypto'
+import {packCrx} from './crx.mjs'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -6,6 +8,25 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {unzipSync,zipSync} from 'fflate'
 import {compareXpi,endpoints,newer,updateJson,id,digest} from './feed.mjs'
+
+test('CRX3 preserves ZIP bytes, pins the identity and rejects tampering',t=>{
+  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048})
+  const hash=createHash('sha256').update(publicKey.export({type:'spki',format:'der'})).digest('hex')
+  const key=privateKey.export({type:'pkcs8',format:'der'}).toString('base64')
+  const zip=zipSync({'manifest.json':Buffer.from('{}')})
+  assert.throws(()=>packCrx(zip,key),/Unexpected CRX signing identity/)
+  const crx=packCrx(zip,key,hash)
+  assert.deepEqual(crx.subarray(12+crx.readUInt32LE(8)),Buffer.from(zip))
+  const dir=mkdtempSync(join(tmpdir(),'shelf-crx-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const path=join(dir,'sample.crx')
+  const verify=()=>execFileSync(process.execPath,[join(import.meta.dirname,'verify_crx.js'),path],{stdio:'pipe'})
+  writeFileSync(path,crx)
+  verify()
+  crx[crx.length-1]^=1
+  writeFileSync(path,crx)
+  assert.throws(verify)
+})
 
 test('stable GitHub feed with immutable version paths',()=>{
   const a=endpoints('1.11.0','github:owner/shelf')

@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {zipSync} from 'fflate'
+import {packCrx} from './crx.mjs'
 import {compareXpi,updateJson,endpoints,newer,id,digest} from './feed.mjs'
 
 const [action,version,host,extra]=process.argv.slice(2)
@@ -14,7 +15,7 @@ const root=resolve(import.meta.dirname,'..')
 const work=mkdtempSync(join(tmpdir(),'shelf-firefox-'))
 const output=join(root,'release',action==='prepare'?'preview':'firefox',version)
 const tools=join(import.meta.dirname,'node_modules/web-ext/bin/web-ext.js')
-const {WEB_EXT_API_KEY,WEB_EXT_API_SECRET,GH_TOKEN,GITHUB_TOKEN,...env}=process.env
+const {WEB_EXT_API_KEY,WEB_EXT_API_SECRET,CRX_PRIVATE_KEY,GH_TOKEN,GITHUB_TOKEN,...env}=process.env
 for(const key of Object.keys(env))if(key.startsWith('WEB_EXT_'))delete env[key]
 function run(cmd,args,cwd=work,vars=env){
   execFileSync(cmd,args,{cwd,env:vars,stdio:'inherit'})
@@ -37,7 +38,8 @@ if(publishing){
   if(urls.repo){
     const api=path=>JSON.parse(execFileSync('gh',['api','repos/'+urls.repo+path],{cwd:work,env:ghEnv,encoding:'utf8'}))
     const repo=api('')
-    assert(repo.visibility==='public' && !repo.archived && repo.permissions?.push,'Use a public downloads repository with write access')
+    const sameRepo=env.GITHUB_ACTIONS==='true' && env.GITHUB_REPOSITORY===urls.repo
+    assert(repo.visibility==='public' && !repo.archived && (repo.permissions?.push ?? sameRepo),'Use a public downloads repository with write access')
     assert(!api('/releases?per_page=100').some(r=>r.tag_name==='v'+version),'Release or draft already exists. Inspect it before signing again.')
   }
   else assert(target && existsSync(target),'Set SHELF_STATIC_DIR to a mounted web directory')
@@ -81,6 +83,14 @@ const zipPath=join(output,zipName)
 const chromium=zipSync(chrome)
 writeFileSync(zipPath,chromium)
 console.log('Chromium archive:',zipPath,digest(chromium))
+const crxName='Shelf-Linkwarden-'+version+'-Chrome.crx'
+const crxPath=join(output,crxName)
+let crx
+if(publishing && urls.repo){
+  crx=packCrx(chromium,CRX_PRIVATE_KEY)
+  writeFileSync(crxPath,crx)
+  run(process.execPath,[join(import.meta.dirname,'verify_crx.js'),crxPath])
+}
 console.log('Update feed:',urls.feed,'\nReview source:',archive)
 if(action==='prepare'){
   writeFileSync(join(output,'Shelf-'+version+'-unsigned.xpi'),zipSync(expected))
@@ -110,7 +120,8 @@ if(!publishing)process.exit(0)
 if(urls.repo){
   const tag='v'+version
   const notes='Firefox and Zen: install the Mozilla-signed XPI once and leave automatic updates enabled.\n\nChrome and Helium: extract the Chrome-Helium ZIP and select Load unpacked in Developer mode. For updates replace the extracted files and reload the extension.'
-  gh('release','create',tag,xpi,feed,zipPath,'--repo',urls.repo,'--title','Shelf '+version,'--notes',notes,'--draft')
+  const crxNotes='\n\nThe developer-signed CRX3 is for browsers and managed environments that support external CRX installation. Standard Windows Chrome users can use the unpacked ZIP.'
+  gh('release','create',tag,xpi,feed,zipPath,crxPath,'--repo',urls.repo,'--title','Shelf '+version,'--notes',notes+crxNotes,'--draft')
   gh('release','edit',tag,'--repo',urls.repo,'--draft=false','--latest')
 }else{
   writeFileSync(join(target,urls.file),signed,{flag:'wx'})
@@ -119,7 +130,7 @@ if(urls.repo){
   renameSync(temp,join(target,'updates.json'))
 }
 const checks=[[urls.link,signed],[urls.feed,Buffer.from(json)]]
-if(urls.repo)checks.push([new URL(zipName,urls.link).href,chromium])
+if(urls.repo)checks.push([new URL(zipName,urls.link).href,chromium],[new URL(crxName,urls.link).href,crx])
 for(const [url,expectedBytes] of checks){
   for(let i=0;i<6;i++){
     const result=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(30000)})
