@@ -106,15 +106,17 @@ jobs:
         with:
           node-version: '26'
       - run: npm ci --prefix automation --ignore-scripts
-      - name: Sign with Mozilla and publish all three assets
+      - name: Sign CRX3 and Mozilla XPI and publish all four assets
         env:
           VERSION: ${{ needs.check.outputs.version }}
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_KEY }}
           GH_TOKEN: ${{ github.token }}
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
         run: |
           set -eu
           : "${WEB_EXT_API_KEY:?Missing Mozilla issuer}"
           : "${WEB_EXT_API_SECRET:?Missing Mozilla secret}"
+          : "${CRX_PRIVATE_KEY:?Missing CRX signing key}"
           node automation/release.mjs publish "$VERSION" "github:$GITHUB_REPOSITORY"
 
