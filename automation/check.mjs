@@ -7,7 +7,20 @@ import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {unzipSync,zipSync} from 'fflate'
-import {compareXpi,endpoints,newer,updateJson,id,digest} from './feed.mjs'
+import {compareXpi,endpoints,newer,updateJson,id,digest,chromiumId,chromiumFeed} from './feed.mjs'
+
+test('Helium feed keeps the signed ID and stable URL while advancing the CRX',()=>{
+  const repo='SathishKies/shelf-linkwarden-releases'
+  const a=chromiumFeed('1.11.2',repo),b=chromiumFeed('1.11.3',repo)
+  assert.equal(chromiumId,'bnkkagecekagpdafojdpfohkjlonnfmd')
+  assert.equal(a.url,'https://github.com/'+repo+'/releases/latest/download/updates.xml')
+  assert.equal(b.url,a.url)
+  assert.equal(a.codebase,'https://github.com/'+repo+'/releases/download/v1.11.2/Shelf-Linkwarden-1.11.2-Chrome.crx')
+  assert(a.xml.includes('appid="'+chromiumId+'"'))
+  assert(a.xml.includes('codebase="'+a.codebase+'" version="1.11.2"'))
+  assert(!b.xml.includes(a.codebase))
+  assert.throws(()=>chromiumFeed('1.11.2',repo+'"'))
+})
 
 test('CRX3 preserves ZIP bytes, pins the identity and rejects tampering',t=>{
   const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048})

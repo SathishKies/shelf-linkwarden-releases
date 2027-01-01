@@ -5,12 +5,13 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {zipSync} from 'fflate'
 import {packCrx} from './crx.mjs'
-import {compareXpi,updateJson,endpoints,newer,id,digest} from './feed.mjs'
+import {compareXpi,updateJson,endpoints,newer,id,digest,chromiumFeed} from './feed.mjs'
 
 const [action,version,host,extra]=process.argv.slice(2)
 assert(['prepare','sign','publish','resume','verify'].includes(action)&&version&&host,
   'Usage: npm run firefox -- prepare|sign|publish|resume|verify VERSION github:OWNER/REPO|HTTPS_DIRECTORY [SIGNED_XPI]')
 const urls=endpoints(version,host)
+const helium=urls.repo ? chromiumFeed(version,urls.repo) : null
 const root=resolve(import.meta.dirname,'..')
 const work=mkdtempSync(join(tmpdir(),'shelf-firefox-'))
 const output=join(root,'release',action==='prepare'?'preview':'firefox',version)
@@ -60,7 +61,7 @@ else if(action!=='prepare')assert(WEB_EXT_API_KEY&&WEB_EXT_API_SECRET,'Set WEB_E
 
 
 for(const name of ['build.js','build-icons.js','package.json','src'])cpSync(join(root,name),join(work,name),{recursive:true})
-writeFileSync(join(work,'firefox-release.json'),JSON.stringify({version,update_url:urls.feed},null,2))
+writeFileSync(join(work,'firefox-release.json'),JSON.stringify({version,update_url:urls.feed,chromium_update_url:helium?.url},null,2))
 writeFileSync(join(work,'BUILD.txt'),'Run node build.js with Node 26 in this directory. Compare dist/firefox with the submitted XPI. No dependencies required. The build copies the included source and generates manifest.json from firefox-release.json. To regenerate optional icon data run npm install --ignore-scripts --no-save @phosphor-icons/core@2.1.1 then node build-icons.js before building. See src/icons for credits.\n')
 const source=zipSync(files(work))
 run(process.execPath,['build.js'])
@@ -80,19 +81,31 @@ const chrome=files(join(work,'dist/chrome'))
 const chromiumManifest=JSON.parse(chrome['manifest.json'])
 assert.equal(chromiumManifest.version,version)
 assert.equal(chromiumManifest.manifest_version,3)
+assert.equal(chromiumManifest.update_url,helium?.url)
+assert(!manifest.update_url)
+const xmlPath=join(output,'updates.xml')
+if(helium)writeFileSync(xmlPath,helium.xml)
 assert(!chromiumManifest.browser_specific_settings && chrome[chromiumManifest.chrome_url_overrides.newtab])
 const zipName='Shelf-Linkwarden-'+version+'-Chrome-Helium.zip'
 const zipPath=join(output,zipName)
 const chromium=zipSync(chrome)
 writeFileSync(zipPath,chromium)
 console.log('Chromium archive:',zipPath,digest(chromium))
-const crxName='Shelf-Linkwarden-'+version+'-Chrome.crx'
+const crxName=helium?.name ?? 'Shelf-Linkwarden-'+version+'-Chrome.crx'
 const crxPath=join(output,crxName)
 let crx
 if(publishing && urls.repo){
   crx=packCrx(chromium,CRX_PRIVATE_KEY)
   writeFileSync(crxPath,crx)
   run(process.execPath,[join(import.meta.dirname,'verify_crx.js'),crxPath])
+  // One temporary upgrade-test package. Never add it to GitHub Releases.
+  if(version==='1.11.2' && env.SHELF_HELIUM_TEST==='1'){
+    const testManifest={...chromiumManifest,version:'1.11.1.1'}
+    const fixture=zipSync({...chrome,'manifest.json':Buffer.from(JSON.stringify(testManifest))})
+    const sample=join(output,'Shelf-Helium-Upgrade-Test-1.11.1.1.crx')
+    writeFileSync(sample,packCrx(fixture,CRX_PRIVATE_KEY))
+    run(process.execPath,[join(import.meta.dirname,'verify_crx.js'),sample])
+  }
 }
 console.log('Update feed:',urls.feed,'\nReview source:',archive)
 if(action==='prepare'){
@@ -123,8 +136,8 @@ if(!publishing)process.exit(0)
 if(urls.repo){
   const tag='v'+version
   const notes='Firefox and Zen: install the Mozilla-signed XPI once and leave automatic updates enabled.\n\nChrome and Helium: extract the Chrome-Helium ZIP and select Load unpacked in Developer mode. For updates replace the extracted files and reload the extension.'
-  const crxNotes='\n\nThe developer-signed CRX3 is for browsers and managed environments that support external CRX installation. Standard Windows Chrome users can use the unpacked ZIP.'
-  gh('release','create',tag,xpi,feed,zipPath,crxPath,'--repo',urls.repo,'--title','Shelf '+version,'--notes',notes+crxNotes,'--draft')
+  const crxNotes='\n\nHelium: the developer-signed CRX now includes a GitHub update feed. Use the Extensions page to install the CRX in compatible browsers. Older CRX versions require a one-time manual upgrade. The ZIP remains a manual install. Let offline edits sync before switching installations.'
+  gh('release','create',tag,xpi,feed,zipPath,crxPath,xmlPath,'--repo',urls.repo,'--title','Shelf '+version,'--notes',notes+crxNotes,'--draft')
   gh('release','edit',tag,'--repo',urls.repo,'--draft=false','--latest')
 }else{
   writeFileSync(join(target,urls.file),signed,{flag:'wx'})
@@ -133,7 +146,7 @@ if(urls.repo){
   renameSync(temp,join(target,'updates.json'))
 }
 const checks=[[urls.link,signed],[urls.feed,Buffer.from(json)]]
-if(urls.repo)checks.push([new URL(zipName,urls.link).href,chromium],[new URL(crxName,urls.link).href,crx])
+if(helium)checks.push([new URL(zipName,urls.link).href,chromium],[helium.codebase,crx],[helium.url,Buffer.from(helium.xml)])
 for(const [url,expectedBytes] of checks){
   for(let i=0;i<6;i++){
     const result=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(30000)})

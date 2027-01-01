@@ -1,6 +1,23 @@
 import {createHash} from 'node:crypto'
 import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
+import {shelfKeyHash} from './crx.mjs'
+
+export const chromiumId=shelfKeyHash.slice(0,32).replace(/./g,c=>String.fromCharCode(97+parseInt(c,16)))
+export function chromiumFeed(version,repo){
+  const {feed,link}=endpoints(version,'github:'+repo)
+  const name='Shelf-Linkwarden-'+version+'-Chrome.crx'
+  const url=new URL('updates.xml',feed).href
+  const codebase=new URL(name,link).href
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>
+<gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
+  <app appid="${chromiumId}">
+    <updatecheck codebase="${codebase}" version="${version}" />
+  </app>
+</gupdate>
+`
+  return {name,url,codebase,xml}
+}
 
 export const id='shelf-linkwarden@local.invalid'
 export const digest=bytes=>'sha256:'+createHash('sha256').update(bytes).digest('hex')
