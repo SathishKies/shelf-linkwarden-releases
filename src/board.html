@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" class="shelfRoot"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icons/32.png"><title>Shelf · Linkwarden</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
+<body class="board"><header><b><svg class="shelfLogo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0968e5" stroke="none"/><path stroke="white" stroke-width="2.2" d="M8 8v15m5-15v15m5-13 5 13M6 24h20"/></svg><span>Shelf</span></b>
+<form id="search" role="search" hidden>
+<button title="Search" aria-label="Search"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg></button>
+<input type="search" id="query" aria-label="Search bookmarks, collections, tags and tabs" placeholder="Search Shelf" aria-keyshortcuts="/" required>
+<kbd aria-hidden="true">/</kbd></form>
+<div class="row"><button class="quiet" id="helpButton" popovertarget="helpPanel" title="Help and shortcuts" aria-label="Help and shortcuts"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.5M12 17h.01"/></svg></button>
+<button class="quiet" id="refresh" title="Refresh library" aria-label="Refresh library"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg></button><button class="quiet" id="settings" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button></div></header>
+<aside id="helpPanel" popover aria-label="Using Shelf">
+<h2>Using Shelf</h2>
+<p>Drag an open tab to a collection to save it. Drag a bookmark to another collection to move it.</p>
+<p>Right-click a bookmark to edit or move it. Drag between cards to change their order.</p>
+<dl><dt>Search bookmarks</dt><dd><kbd>/</kbd></dd><dt>Reorder a focused bookmark</dt><dd><kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd></dd><dt>Dismiss or cancel</dt><dd><kbd>Esc</kbd></dd></dl>
+<p>Use More → Select bookmarks to move several links. Choose Custom order to drag collection headings or use Alt + ↑ / ↓. Drop selected tabs on + to create a collection.</p><p>Changes saved offline sync automatically when Linkwarden is available.</p>
+</aside>
+<div id="welcome" hidden><small class="eyebrow">Welcome to Shelf</small><h1>Your tabs, together</h1>
+<p>Connect Linkwarden to save your current window and reopen collections here.</p><button id="connect">Connect Linkwarden</button></div>
+<small hidden id="offline" role="status"></small>
+<main hidden id="workspace" data-panel="center">
+<div id="paneSwitch" role="group" aria-label="Show panel">
+<button id="showLibrary" aria-pressed="false" aria-controls="libraryPane">Tags</button>
+<button id="showCenter" aria-pressed="true" aria-controls="centerPane">Bookmarks</button>
+<button id="showTabs" aria-pressed="false" aria-controls="openPane">Open tabs</button>
+</div>
+<nav id="libraryPane" class="panel" aria-label="Tags">
+<button id="allCollections"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>All collections</span><small id="libraryTotal"></small></button>
+<button class="quiet libraryShortcut" id="stars"><span aria-hidden="true">☆</span>Starred</button>
+<button class="quiet libraryShortcut" id="duplicates"><span aria-hidden="true">⧉</span>Duplicates</button>
+<div class="panelTitle"><h2>Tags</h2></div>
+<div class="scroll" id="libraryScroll" tabindex="0" role="region" aria-label="Browse tags">
+<div class="tagSearch"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg><input id="tagFilter" type="search" placeholder="Filter tags" aria-label="Filter loaded tags" hidden></div>
+<div id="tagList"></div><small id="tagState" role="status">Loading tags…</small>
+<button id="tagMore" class="quiet" hidden>More tags</button></div></nav>
+<div id="leftSizer" class="sizer" role="separator" aria-label="Tags width" aria-orientation="vertical" tabindex="0"></div>
+<div id="rightSizer" class="sizer" role="separator" aria-label="Open tabs width" aria-orientation="vertical" tabindex="0"></div>
+<button id="shade" aria-label="Return to bookmarks" tabindex="-1"></button>
+<button class="paneToggle" id="toggleLibrary" aria-controls="libraryPane" aria-expanded="true" title="Hide tags" aria-label="Hide tags"><span aria-hidden="true"></span></button>
+<section id="centerPane" class="panel" aria-labelledby="heading"><div class="panelTitle"><button class="quiet" id="home" aria-label="Collections" title="Back to collections" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M14 5l-7 7 7 7"/></svg><span>Collections</span></button><h1 tabindex="-1" id="heading">Library</h1><small id="folderCount"></small><button class="quiet editFolder" id="editCurrent" title="Edit collection" aria-label="Edit collection" hidden></button><button class="quiet" id="open" hidden>Open all</button>
+<div id="tools" hidden role="group" aria-label="Collection view">
+<div class="sortControl" title="Sort collections"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M3 6h11M3 12h8M3 18h5M18 5v14m-4-4 4 4 4-4"/></svg><select id="sortGroups" aria-label="Collection order"><option value="server">Linkwarden order</option><option value="alpha">A–Z</option><option value="desc">Z–A</option><option value="star">Starred first</option><option value="date">Newest first</option><option value="old">Oldest first</option><option value="reverse">Reverse Linkwarden order</option><option value="custom">Custom order</option></select></div>
+<div class="segments" role="group" aria-label="Bookmark view"><button id="density" title="Compact" aria-label="Compact"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Compact</span></button><button id="spacious" title="Spacious" aria-label="Cards"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Cards</span></button>
+<button id="listView" title="List" aria-label="List"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg><span>List</span></button>
+<button id="columns" title="Grid · Two columns" aria-label="Grid"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M3 3h7v18H3zM14 3h7v18h-7z"/></svg><span>Grid</span></button></div>
+<button class="quiet" id="extras" popovertarget="extraActions" aria-label="More collection actions" title="More collection actions"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0M7.5 12h.2m4.2 0h.2m4.2 0h.2"/></svg></button>
+<button id="addFolder" aria-label="Add collection" title="Add collection"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M12 5v14M5 12h14"/></svg><span>Add collection</span></button>
+<div id="extraActions" popover>
+<button class="quiet" id="selectMode">Select bookmarks</button><button class="quiet" id="expand">Expand all</button>
+<button class="quiet" id="collapse">Collapse all</button>
+
+</div>
+</div>
+</div>
+<div id="bulk" hidden><strong id="selectedCount"></strong><button class="quiet" id="pickAll">Select loaded</button><button id="bulkMove">Move</button><button class="quiet" id="finish">Done</button></div>
+<small id="orderHint" hidden>Drag to reorder · Alt + ← / →</small>
+<div id="bookmarkScroll" tabindex="0" class="scroll" role="region" aria-label="Saved bookmarks"><div id="scope" hidden><button class="quiet" id="globalSearch">All</button><button class="quiet" id="inside"></button></div><div id="matches" hidden></div><div id="groups" hidden></div><p hidden id="empty"></p><div id="links"></div><button hidden id="more">Load more</button></div></section>
+<button class="paneToggle" id="toggleTabs" aria-controls="openPane" aria-expanded="true" title="Hide open tabs" aria-label="Hide open tabs"><span aria-hidden="true"></span></button>
+<aside id="openPane" class="panel" aria-label="Open tabs"><div class="panelTitle"><h2>Open tabs</h2><small id="tabCount"></small><button class="quiet" id="session" title="Save all tabs in a new collection">Save window</button></div>
+<div class="scroll" id="openScroll" tabindex="0" role="region" aria-label="Tab list and destination">
+<div id="windows" hidden><select id="windowChoice" aria-label="Browser window"></select></div><div id="saveFields" hidden><small id="count"></small>
+<label>Save into<select id="dest"></select></label>
+<label id="newLabel">New collection<input id="newName" maxlength="2048" placeholder="Collection name"></label>
+<label>Tags <small>(optional)</small><input id="tags" placeholder="research, design"></label>
+</div><div id="tabs"></div></div>
+<div class="saveBar" id="saveBar" hidden><button id="save">Save selected</button></div></aside>
+</main>
+<p id="status" role="status" tabindex="0">Opening your library…</p>
+<div id="titleTip" popover="manual" role="tooltip"></div>
+<div id="actions" popover="auto" role="group" aria-label="Bookmark options">
+<button id="cardTags">View tags</button><button id="pick">Select bookmark</button><button id="edit">Edit bookmark</button><button id="move">Move to collection</button>
+</div>
+<dialog id="tagsDialog" aria-labelledby="tagHeading"><h2 id="tagHeading">Bookmark tags</h2><div id="tagDetails"></div><form method="dialog"><button>Done</button></form></dialog>
+<dialog id="moving" aria-labelledby="moveTitle"><form id="moveForm"><h2 id="moveTitle">Move bookmarks</h2><label>Destination<select id="bulkDest"></select></label><div class="row"><button type="button" class="quiet" id="moveCancel">Cancel</button><button>Move</button></div></form></dialog>
+<dialog id="folderEditor" aria-labelledby="folderTitle">
+<form id="folderForm">
+<h2 id="folderTitle" tabindex="-1" autofocus>Edit collection</h2>
+<div class="identity"><div id="folderPreview"></div><label>Name<input id="collectionName" required maxlength="2048" pattern=".*\S.*"></label></div>
+<label>Description<textarea id="collectionDescription" rows="2" maxlength="2048" placeholder="What belongs in this collection?"></textarea></label>
+<div id="colors" role="group" aria-label="Icon color"></div>
+<div class="iconTools"><label>Find an icon<input id="iconFilter" type="search" placeholder="Search icons" autocomplete="off"></label>
+<label>Style<select id="iconWeight"><option value="regular">Regular</option><option value="thin">Thin</option><option value="light">Light</option><option value="bold">Bold</option><option value="fill">Filled</option><option value="duotone">Duotone</option></select></label></div>
+<div id="iconGrid" role="group" aria-label="Collection icon"></div>
+<div class="iconMeta"><button type="button" class="quiet" id="resetIcon">Use default</button><small id="iconCount" role="status"></small><button type="button" class="quiet" id="moreIcons">More icons</button></div>
+<p id="folderError" role="alert"></p>
+<div class="row"><button type="button" id="folderCancel" class="quiet">Cancel</button><button id="folderSave">Save changes</button></div>
+</form></dialog>
+<dialog id="naming" aria-labelledby="nameHeading">
+<form id="nameForm"><h2 id="nameHeading">Add collection</h2>
+<label>Collection name<input id="folderName" pattern=".*\S.*" title="Enter a collection name" required maxlength="2048" autocomplete="off" autofocus></label>
+<div class="row"><button type="button" id="nameCancel" class="quiet">Cancel</button><button id="nameSubmit">Create</button></div></form>
+</dialog>
+<dialog id="editor" aria-labelledby="editHeading">
+<form id="editForm">
+<h2 id="editHeading">Edit bookmark</h2>
+<fieldset id="fields">
+<label>Title<input id="editName" required maxlength="2048"></label>
+<label>Web address<input type="url" id="editURL" required maxlength="2048"></label>
+<label>Description<textarea id="editDescription" rows="3" maxlength="2048"></textarea></label>
+<label>Tags<input id="editTags" placeholder="Separate tags with commas"></label>
+</fieldset>
+<label>Collection<select id="editDest" required></select></label>
+<p id="editError" role="alert"></p>
+<div class="row"><button type="button" id="cancel" class="quiet">Cancel</button>
+<button id="apply">Save changes</button></div></form></dialog>
+</body></html>

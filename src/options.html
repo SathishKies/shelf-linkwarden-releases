@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icons/32.png"><title>Shelf · Connection</title><link rel="stylesheet" href="style.css"><script type="module" src="options.js"></script></head>
+<body class="settings">
+<header><b><svg class="shelfLogo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0968e5" stroke="none"/><path stroke="white" stroke-width="2.2" d="M8 8v15m5-15v15m5-13 5 13M6 24h20"/></svg><span>Shelf</span></b><small>Linkwarden</small></header>
+<main><small class="eyebrow">Connection settings</small>
+<h1 id="headline">Connect your library</h1>
+<p id="state">Checking this browser…</p>
+<p id="status" role="status" tabindex="-1"></p>
+<form id="form" autocomplete="off" inert>
+<label for="base">Instance URL</label>
+<input type="url" required id="base" placeholder="https://links.example.org" aria-describedby="hint" spellcheck="false">
+<small id="hint">Enter the trusted server root without /api/v1.</small>
+<label for="token">Access token</label>
+<div class="inputGroup"><input required id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="help">
+<button type="button" id="show" class="quiet">Show</button></div>
+<small id="help">Create one in Linkwarden → Settings → Access Tokens.</small>
+<label class="remember"><input type="checkbox" id="remember" checked>
+<span>Stay connected on this device<small>Shelf encrypts your token in this browser profile. Anyone using the profile can access your library. Uncheck on shared devices.</small></span></label>
+<p>Saving sends full URLs, titles and tags to your instance. Live search sends your typed query to Linkwarden after a short pause. Shelf automatically caches bookmark metadata and unsynced changes unencrypted in this profile. Changes sync when connected. Session-only data expires when the browser closes.</p>
+<div class="row"><button id="submit">Connect</button><button type="button" id="clear" class="quiet" hidden>Disconnect</button></div>
+</form></main></body></html>
