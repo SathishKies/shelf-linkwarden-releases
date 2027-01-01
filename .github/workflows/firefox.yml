@@ -47,6 +47,40 @@ jobs:
           node automation/release.mjs prepare "$version" "github:SathishKies/shelf-linkwarden-releases"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+  verify-mozilla:
+    name: Verify Mozilla access without submitting
+    if: >-
+      github.repository == 'SathishKies/shelf-linkwarden-releases' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.publish
+    runs-on: ubuntu-latest
+    environment: firefox-production
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Read Shelf's unlisted add-on record
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHmac, randomUUID } from 'node:crypto'
+          const { WEB_EXT_API_KEY: iss, WEB_EXT_API_SECRET: secret } = process.env
+          if (!iss || !secret) throw Error('Missing Mozilla credentials')
+          const iat = Math.floor(Date.now()/1000)
+          const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url')
+          const body = encode({alg:'HS256',typ:'JWT'}) + '.' + encode({iss,jti:randomUUID(),iat,exp:iat+60})
+          const sig = createHmac('sha256',secret).update(body).digest('base64url')
+          const id = 'shelf-linkwarden@local.invalid'
+          const response = await fetch('https://addons.mozilla.org/api/v5/addons/addon/'+id+'/', {
+            headers: { Authorization: 'JWT '+body+'.'+sig },
+            redirect: 'error', signal: AbortSignal.timeout(30000)
+          })
+          if (!response.ok) throw Error('Mozilla returned HTTP '+response.status)
+          const addon = await response.json()
+          if (addon.guid !== id || !addon.channels?.includes('unlisted')) throw Error('Cannot verify unlisted Shelf access')
+          console.log('Verified authenticated access to Shelf on Mozilla.')
+          NODE
+
   publish:
     needs: check
     if: >-
@@ -75,8 +109,8 @@ jobs:
       - name: Sign with Mozilla and publish all three assets
         env:
           VERSION: ${{ needs.check.outputs.version }}
-          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
-          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
