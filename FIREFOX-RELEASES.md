@@ -4,12 +4,16 @@ Shelf 1.11.0 is the first signed build with the [GitHub update feed](https://git
 
 ## GitHub Releases
 
-The workflow in .github/workflows/firefox.yml builds both browsers. The latest stable release must contain updates.json, the signed Firefox XPI and the Chrome/Helium ZIP. Mozilla receives the review archive. GitHub distributes the Chromium ZIP for unpacked installation. Users update an unpacked copy by replacing its files and reloading it.
+The workflow in .github/workflows/firefox.yml builds both browsers. The latest stable release must contain updates.json, the signed Firefox XPI the Chrome/Helium ZIP and a developer-signed CRX3. Mozilla receives the review archive. GitHub distributes the Chromium ZIP for unpacked installation. Users update an unpacked copy by replacing its files and reloading it.
 
 1. In SathishKies/shelf-linkwarden-releases, configure the firefox-production environment with WEB_EXT_API_ISSUER (JWT issuer) and WEB_EXT_API_KEY (JWT secret) from [Mozilla Developer Hub](https://addons.mozilla.org/developers/addon/api/key/). The workflow maps these two GitHub secret names to the standard web-ext variables WEB_EXT_API_KEY and WEB_EXT_API_SECRET respectively. Limit write access to trusted maintainers. These credentials apply to the Mozilla account. GitHub supplies a temporary token for publication.
 2. Push reviewed changes to main. The check job runs without signing credentials. In Actions, select Shelf browser releases and run from main with the next version and the publish box unchecked for a preview. The preview also verifies access to the unlisted Shelf record on Mozilla with a read-only request.
-3. To release, push a tag such as firefox-v1.11.1 on a main commit or run the same workflow on main with publication checked. Use one method per version. The release script sets the version on both builds, checks the previous feed, submits the unlisted Firefox build to Mozilla, verifies the approved package, and creates a GitHub draft. It publishes that draft as v1.11.1 and checks the three public downloads.
+3. To release, push a tag such as firefox-v1.11.1 on a main commit or run the same workflow on main with publication checked. Use one method per version. The release script sets the version on both builds, checks the previous feed, submits the unlisted Firefox build to Mozilla, verifies the approved package, and creates a GitHub draft. It publishes that draft as v1.11.1 and checks the four public downloads.
 4. Check the Actions log before retrying. If Mozilla approved a build or a GitHub draft exists, recover that version instead of signing it twice.
+
+## Chromium signing
+
+The release job passes CRX_PRIVATE_KEY from firefox-production to the publisher. It contains the Base64 encoding of the RSA private key in PKCS#8 DER format. Keep the key stable. GitHub cannot export it later. Its public fingerprint is pinned in automation/crx.mjs. The release job signs the exact ZIP, checks the CRX3 signature independently and publishes both files. A developer signature does not enable Chrome Web Store distribution or updates. Use the ZIP for unpacked installations on Windows.
 
 ## Run locally
 
@@ -20,7 +24,7 @@ npm.cmd ci --prefix automation --ignore-scripts
 npm.cmd run firefox -- prepare 1.11.1 github:SathishKies/shelf-linkwarden-releases
 ~~~
 
-Prepare runs the staged extension tests and Mozilla lint and creates an unsigned preview and reproducible review ZIP under release/preview. It needs no keys. To publish, supply WEB_EXT_API_KEY and WEB_EXT_API_SECRET from a secret manager in the release environment. Authenticate GitHub CLI or provide GH_TOKEN. The publisher checks existing versions and refuses to replace an equal or newer release.
+Prepare runs the staged extension tests and Mozilla lint and creates an unsigned preview and reproducible review ZIP under release/preview. It needs no keys. To publish, supply WEB_EXT_API_KEY and WEB_EXT_API_SECRET from a secret manager in the release environment. For GitHub releases also provide CRX_PRIVATE_KEY in the process environment. Authenticate GitHub CLI or provide GH_TOKEN. The publisher checks existing versions and refuses to replace an equal or newer release.
 
 ~~~powershell
 npm.cmd run firefox -- publish 1.11.1 github:SathishKies/shelf-linkwarden-releases
