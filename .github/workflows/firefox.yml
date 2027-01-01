@@ -1,0 +1,86 @@
+name: Shelf browser releases
+on:
+  push:
+    branches: [main]
+    tags: ['firefox-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New numeric version, e.g. 1.11.1'
+        required: true
+        type: string
+      publish:
+        description: 'Submit to Mozilla and publish both browser builds'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: npm ci --prefix automation --ignore-scripts
+      - id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          version="$INPUT_VERSION"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#firefox-v}"
+          fi
+          if [[ -z "$version" ]]; then
+            version=$(node -p "require('./firefox-release.json').version")
+          fi
+          node --test automation/check.mjs
+          node automation/release.mjs prepare "$version" "github:SathishKies/shelf-linkwarden-releases"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: check
+    if: >-
+      github.repository == 'SathishKies/shelf-linkwarden-releases' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/firefox-v')) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish))
+    runs-on: ubuntu-latest
+    environment: firefox-production
+    permissions:
+      contents: write
+    concurrency:
+      group: shelf-firefox-production
+      cancel-in-progress: false
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a commit from main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: npm ci --prefix automation --ignore-scripts
+      - name: Sign with Mozilla and publish all three assets
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          : "${WEB_EXT_API_KEY:?Missing Mozilla issuer}"
+          : "${WEB_EXT_API_SECRET:?Missing Mozilla secret}"
+          node automation/release.mjs publish "$VERSION" "github:$GITHUB_REPOSITORY"
+
