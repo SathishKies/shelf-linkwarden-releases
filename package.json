@@ -1,0 +1,10 @@
+{
+  "name": "shelf-for-linkwarden",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "firefox": "node automation/release.mjs"
+  }
+}

@@ -1,0 +1,7 @@
+automation/node_modules/
+release/
+dist/
+.env
+.env.*
+*.pem
+*.key
