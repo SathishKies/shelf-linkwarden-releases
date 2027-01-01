@@ -106,17 +106,26 @@ jobs:
         with:
           node-version: '26'
       - run: npm ci --prefix automation --ignore-scripts
-      - name: Sign CRX3 and Mozilla XPI and publish all four assets
+      - name: Sign CRX3 and Mozilla XPI and publish both feeds and packages
         env:
           VERSION: ${{ needs.check.outputs.version }}
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+          SHELF_HELIUM_TEST: ${{ needs.check.outputs.version == '1.11.2' && '1' || '0' }}
         run: |
           set -eu
           : "${WEB_EXT_API_KEY:?Missing Mozilla issuer}"
           : "${WEB_EXT_API_SECRET:?Missing Mozilla secret}"
           : "${CRX_PRIVATE_KEY:?Missing CRX signing key}"
           node automation/release.mjs publish "$VERSION" "github:$GITHUB_REPOSITORY"
+      - name: Retain temporary Helium upgrade test for one day
+        if: needs.check.outputs.version == '1.11.2'
+        uses: actions/upload-artifact@v4
+        with:
+          name: helium-upgrade-test
+          path: release/firefox/1.11.2/Shelf-Helium-Upgrade-Test-1.11.1.1.crx
+          retention-days: 1
+          if-no-files-found: error
 
