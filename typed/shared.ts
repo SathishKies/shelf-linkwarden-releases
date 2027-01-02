@@ -1,17 +1,12 @@
-import {check} from './core.js'
+import {messenger} from './messaging.js'
 export const ext = globalThis.browser ?? chrome
-export const $ = id => document.getElementById(id)
-export function status(text, bad=false) {
+export const $:Lookup=((id:string)=>document.getElementById(id)) as Lookup
+export function status(text:string, bad=false) {
   $('status').textContent = text
   $('status').className = bad ? 'error' : ''
 }
-export async function call(op, data={}) {
-  const result = await ext.runtime.sendMessage({...data,op})
-  if(result?.network)throw Object.assign(new Error(result.error),{network:true})
-  check(result && !result.error, result?.error || 'Background unavailable. Reload the extension.')
-  return result.value
-}
-export function node(tag, text, className) {
+export const call=messenger(ext.runtime)
+export function node<K extends keyof HTMLElementTagNameMap>(tag:K, text:string|null, className?:string) {
   const el = document.createElement(tag)
   el.textContent = text
   if (className) el.className = className
@@ -19,9 +14,9 @@ export function node(tag, text, className) {
 }
 
 // Shared confirmation for opening groups, public destinations and disconnecting.
-export function ask(title,message,action){
+export function ask(title:string,message:string,action:string){
   if(!document.body?.append)return Promise.resolve(confirm(message))
-  return new Promise(resolve=>{
+  return new Promise<boolean>(resolve=>{
     const dialog=node('dialog','','confirmDialog')
     const heading=node('h2',title)
     heading.id='decisionTitle'

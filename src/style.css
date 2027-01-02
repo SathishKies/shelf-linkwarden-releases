@@ -18,7 +18,7 @@
   }
 }
 *{box-sizing:border-box;min-width:0}
-[hidden],#status:empty,.groupNote:empty,.groupCount:empty,.tagSearch:has(input[hidden]){display:none!important}
+[hidden],#status:empty,.groupNote:empty,.tagSearch:has(input[hidden]){display:none!important}
 body,h1,h2,p,fieldset,dd{margin:0}
 body{overflow-wrap:anywhere}
 h1,h2,header b{letter-spacing:-.035em;font-weight:650;line-height:1.25}
@@ -46,7 +46,7 @@ label input,label select,textarea,.inputGroup{margin-top:5px}
 textarea{resize:vertical}
 fieldset{border:0;padding:0}
 :focus-visible,.sortControl:focus-within{outline:2px solid var(--ring);outline-offset:2px}
-.panel:focus-visible,.scroll:focus-visible,#status:focus-visible,.options:focus-visible{outline-offset:-3px}
+.panel:focus-visible,.scroll:focus-visible,#status:focus-visible,.quickAction:focus-visible{outline-offset:-3px}
 #workspace[aria-busy=true]{cursor:progress}
 #status.error,#editError:not(:empty){color:var(--danger);background:var(--error-bg);padding:8px 12px}
 #editError:not(:empty){margin-bottom:10px}
@@ -73,7 +73,7 @@ kbd{background:var(--surface);color:var(--muted);border:1px solid var(--edge);fo
 .settings header{margin-bottom:18px}
 .settings h1,#welcome h1{margin:8px 0}
 .settings label{margin:20px 0 6px}
-.settings .remember{align-items:start;gap:12px;background:var(--bg);padding:14px;border-radius:10px}
+.settings .remember{margin-bottom:16px;align-items:start;gap:12px;background:var(--bg);padding:14px;border-radius:10px}
 .remember small{display:block;margin-top:2px}
 .settings p,#welcome p{margin:14px 0}
 .settings .row{flex-wrap:wrap}
@@ -216,12 +216,8 @@ kbd{background:var(--surface);color:var(--muted);border:1px solid var(--edge);fo
 .compact .domainName{display:block}
 .compact .cardLink strong{display:none}
 .compact .card{border-radius:10px}
-.options{position:absolute;top:50%;right:3px;transform:translateY(-50%);width:32px;padding:0;background:none;color:var(--muted);letter-spacing:1px;font-size:11px}
-.options:hover{background:var(--hover);color:var(--fg)}
-.card:has(.options) .cardLink{padding-right:38px}
 .card:is(:hover,:focus-within){box-shadow:0 2px 8px #17284712,0 0 0 1px color-mix(in srgb,var(--accent) 42%,transparent)}
 @media(hover:hover) and (pointer:fine){
-  .card:not(:hover):not(:focus-within) .options{opacity:0;pointer-events:none}
   .card:not(:hover):not(:focus-within) .cardLink{padding-right:12px}
   #tabs:not(:has(:checked)) .tab:not(:hover):not(:focus-within) input{opacity:0}
 }
@@ -305,8 +301,6 @@ kbd{background:var(--surface);color:var(--muted);border:1px solid var(--edge);fo
 }
 @media(pointer:coarse){
   button,.board header button,.groupHead button,.sortControl,#extras,.tab,.segments button,#paneSwitch button{min-width:44px;min-height:44px}
-  .card:has(.options) .cardLink{padding-right:49px}
-  .options{width:44px;right:2px}
   #centerPane .panelTitle{flex-wrap:wrap}
   #heading{min-width:min(110px,100%)}
   .paneToggle{min-width:28px}
@@ -442,7 +436,7 @@ kbd{background:var(--surface);color:var(--muted);border:1px solid var(--edge);fo
  #tools .segments button{padding-inline:4px}
  .groupHead .quiet{width:29px}
  .disclosure{gap:6px;font-size:14px}
- .groupHead .disclosure small:not(.groupCount){font-size:10px}
+ .groupHead .disclosure small{font-size:10px}
 }
 @media(pointer:coarse){
  #tools .segments button{padding-inline:3px}
@@ -485,7 +479,6 @@ kbd{background:var(--surface);color:var(--muted);border:1px solid var(--edge);fo
 .selecting .choose{display:block}
 .selecting .cardLink{padding-left:38px;cursor:pointer}
 .selecting .picked{box-shadow:0 0 0 2px var(--accent);background:var(--tint)}
-.selecting .options{display:none}
 #moving .row{margin-top:20px}
 #matches{margin-bottom:4px}
 .card[data-virtual]{contain:layout}
@@ -521,3 +514,22 @@ kbd{background:var(--surface);color:var(--muted);border:1px solid var(--edge);fo
 #folderTitle:focus{outline:none}
 #iconGrid{contain:layout paint}
 #iconGrid .folderIcon svg{fill:currentColor;stroke:none}
+
+.settings .segments button{flex:1;min-height:36px}
+.settings .segments{margin:18px 0}
+.settings .segments button:first-child{flex:1.55}
+.settings input:not([type=checkbox]),.settings .row button{min-height:41px}
+.settings form>small,.settings #help{margin-top:5px}
+.settings #connected{gap:10px}
+.settings #connected button{flex:auto}
+.settings summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.settings details{margin-top:22px;padding-top:15px;border-top:1px solid var(--edge)}
+.settings #state{overflow-wrap:anywhere}
+.settings #status{margin-bottom:0}
+.settings #status.error{color:var(--danger)}
+
+.settings.embedded{width:100%;margin:0;background:var(--surface)}
+.settings.embedded header{display:none}
+.settings.embedded main{border:none;box-shadow:none;padding:8px 22px 20px}
+.settings.embedded #headline{font-size:18px}
+.settings.embedded #clear{color:var(--danger)}

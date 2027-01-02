@@ -1,5 +1,5 @@
 {
-  "version": "1.11.2",
+  "version": "2.3.0",
   "chromium_update_url": "https://github.com/SathishKies/shelf-linkwarden-releases/releases/latest/download/updates.xml",
   "update_url": "https://github.com/SathishKies/shelf-linkwarden-releases/releases/latest/download/updates.json"
 }

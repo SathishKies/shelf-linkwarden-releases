@@ -1,10 +1,10 @@
 import {node} from './shared.js'
 
 // Keep form values on the select and use the same accessible picker in each view.
-export function enhanceSelect(select){
+export function enhanceSelect(select:HTMLSelectElement){
   if(!select?.after)return
   const sort=select.id==='sortGroups'
-  const label=select.getAttribute('aria-label') || select.parentElement.firstChild.textContent.trim()
+  const label=select.getAttribute('aria-label') || select.parentElement?.firstChild?.textContent?.trim() || 'Choose'
   const trigger=node('button','','picker')
   trigger.type='button'
   trigger.id=select.id+'Button'
@@ -18,7 +18,7 @@ export function enhanceSelect(select){
   menu.setAttribute('aria-label',label)
   trigger.setAttribute('aria-controls',menu.id)
   const caption=node('span','')
-  if(sort)trigger.append(select.previousElementSibling)
+  if(sort)trigger.append(select.previousElementSibling!)
   trigger.append(caption)
   select.hidden=true
   select.after(trigger)
@@ -31,10 +31,11 @@ export function enhanceSelect(select){
     trigger.setAttribute('aria-label',trigger.title)
     trigger.disabled=select.disabled
   }
+  select.addEventListener('change',sync)
   select.sync=sync
   sync()
-  let index,term='',timeout
-  function focus(i){
+  let index=0,term='',timeout:number|undefined,wasOpen=false
+  function focus(i:number){
     index=Math.max(0,Math.min(i,select.options.length-1))
     const rows=menu.querySelectorAll('[role=option]')
     rows.forEach((row,j)=>row.classList.toggle('active',index===j))
@@ -44,7 +45,7 @@ export function enhanceSelect(select){
       active.scrollIntoView({block:'nearest'})
     }
   }
-  function commit(i){
+  function commit(i:number){
     select.selectedIndex=i
     sync()
     menu.hidePopover()
@@ -99,13 +100,13 @@ export function enhanceSelect(select){
       clearTimeout(timeout)
       term+=e.key.toLowerCase()
       timeout=setTimeout(()=>term='',650)
-      const i=Array.from(select.options).findIndex(o=>o.textContent.toLowerCase().startsWith(term))
+      const i=Array.from(select.options).findIndex(o=>o.textContent?.toLowerCase().startsWith(term))
       if(i>=0)focus(i)
     }
   }
   // Clicking the trigger again must toggle it only once after light dismiss.
-  trigger.addEventListener('pointerdown',()=>{trigger.wasOpen=opened()})
-  trigger.onclick=e=>{if((e.detail && trigger.wasOpen)||opened())dismiss();else open()}
-  document.addEventListener('scroll',e=>{if(!menu.contains(e.target))dismiss()},true)
+  trigger.addEventListener('pointerdown',()=>{wasOpen=opened()})
+  trigger.onclick=e=>{if((e.detail && wasOpen)||opened())dismiss();else open()}
+  document.addEventListener('scroll',e=>{if(!menu.contains(e.target as Node))dismiss()},true)
   window.addEventListener('resize',dismiss)
 }

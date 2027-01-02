@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {capture, parseTags, pages, saveBatch, baseURL, originPattern, webURL} from '../src/core.js'
+import {capture, parseTags, pages, saveBatch, baseURL, originPattern, webURL} from '../src/lib/core.js'
 
 test('proxy prefix, port and grant boundary',()=>{
   assert.equal(baseURL(' https://Example.org:9443/lw/ '),'https://example.org:9443/lw')

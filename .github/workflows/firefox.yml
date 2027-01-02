@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: '26'
       - run: npm ci --prefix automation --ignore-scripts
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
       - id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
@@ -128,4 +130,3 @@ jobs:
           path: release/firefox/1.11.2/Shelf-Helium-Upgrade-Test-1.11.1.1.crx
           retention-days: 1
           if-no-files-found: error
-

@@ -41,6 +41,15 @@ test('worker access boundaries and session invalidation',async()=>{
   const key=session.data.account.key
   const copy={folders:[],rows:[],time:1}
   session.set({offlineCopy:copy})
+  for(const message of [null,{op:'unknown',key},{op:'list',key,id:{}},
+    {op:'stage',key,action:'add',data:{id:1,tags:[]}},
+    {op:'stage',key,action:'clear',data:{}},{op:'clear',previous:key}]){
+    assert.ok((await send('board',message)).error)
+  }
+  assert.ok((await send('options',{...connect,method:'unsupported'})).error)
+  assert.ok((await send('options',{op:'collections',key})).error)
+  assert.equal(requests,2)
+  assert.deepEqual(session.data.offlineCopy,copy)
   assert.deepEqual((await send('board',{op:'snapshot',key})).value,copy)
   assert.deepEqual(session.data.offlineCopy,copy)
   assert.equal(local.data.offlineCopy,undefined)
@@ -130,3 +139,49 @@ function database() {
   }}
   return ()=>saved
 }
+
+test('device sign-in protects queued edits, revokes replaced sessions and clears locally offline',async()=>{
+  const stored=database()
+  const store=()=>({data:{},get(k){return {[k]:this.data[k]}},set(o){Object.assign(this.data,o)},remove(k){delete this.data[k]}})
+  const local=store(),session=store()
+  let listener,issued=0,reachable=true,valid=true
+  const deleted=[]
+  const getURL=p=>'chrome-extension://id/'+p
+  globalThis.chrome={storage:{local,session},permissions:{contains:()=>true,remove:()=>true},
+    runtime:{id:'id',getURL,onMessage:{addListener:fn=>listener=fn}}}
+  globalThis.fetch=async(url,options)=>{
+    if(!reachable)throw Error('offline')
+    if(options.method==='POST')return Response.json({response:{token:'device-'+(++issued)}})
+    if(options.method==='DELETE'){
+      deleted.push(options.headers.Authorization)
+      return Response.json({response:'Session revoked.'})
+    }
+    return Response.json({response:[]},{status:valid?200:403})
+  }
+  await import('../src/background.js?device')
+  const send=m=>new Promise(resolve=>listener(m,{id:'id',url:getURL('options.html')},resolve))
+  const login={op:'connect',base:'https://home.test',method:'password',username:'sample',password:'test-only-pass',remember:true}
+  assert.equal((await send(login)).value,true)
+  assert.equal(stored().device,true)
+  assert.equal(stored().password,undefined)
+  const key=stored().key
+  local.set({offlineCopy:{key,pending:[{op:'add'}]}})
+  assert.match((await send(login)).error,/Sync pending/)
+  assert.equal(issued,1)
+  local.remove('offlineCopy')
+  valid=false
+  assert.match((await send(login)).error,/403/)
+  assert.equal(stored().key,key)
+  assert.deepEqual(deleted,['Bearer device-2'])
+  valid=true
+  assert.equal((await send({...login,remember:false,previous:key})).value,true)
+  assert.equal(stored(),undefined)
+  assert.equal(session.data.account.password,undefined)
+  assert.equal(session.data.account.token,'device-3')
+  assert.deepEqual(deleted,['Bearer device-2','Bearer device-1'])
+  assert.match((await send({op:'clear',previous:key})).error,/changed/)
+  reachable=false
+  assert.equal((await send({op:'clear'})).value.revocationFailed,true)
+  assert.deepEqual(local.data,{})
+  assert.deepEqual(session.data,{})
+})

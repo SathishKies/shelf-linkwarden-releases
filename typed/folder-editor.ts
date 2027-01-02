@@ -1,16 +1,18 @@
+import {errorMessage} from './core.js'
+import type {ReadView,Folder} from './view.js'
 import {$,node} from './shared.js'
 import {folderMark} from './board-tools.js'
 import {drawGlyph} from './collection-icon.js'
-import names from './icons/names.js'
+let names:string[]|undefined
 import {check} from './core.js'
 
 const palette=['#e5484d','#e87c18','#d5a115','#219653','#0d9488','#0987c7','#2463db','#7656d4','#bd429b','#697386']
-const friendly=name=>name.replace(/([a-z0-9])([A-Z])/g,'$1 $2')
-const slug=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
+const friendly=(name:string)=>name.replace(/([a-z0-9])([A-Z])/g,'$1 $2')
+const slug=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
 
-export function folderEditor({api,run,updated}){
+export function folderEditor({api,run,updated}:ReadView & {updated:(folder:Folder)=>void}){
   const dialog=$('folderEditor'), grid=$('iconGrid'),filter=$('iconFilter')
-  let original,draft,limit,lastGrid
+  let original:Folder,draft:Folder,limit:number,lastGrid:string
   const hex=node('input','')
   hex.setAttribute('aria-label','Custom hexadecimal color')
   hex.placeholder='#2463db'
@@ -24,16 +26,25 @@ export function folderEditor({api,run,updated}){
     b.title=color
     b.dataset.color=color
     b.setAttribute('aria-label','Choose '+color)
-    b.onclick=()=>{hex.value=color;hex.oninput()}
+    b.onclick=()=>{hex.value=color;hex.dispatchEvent(new Event('input'))}
     $('colors').append(b)
   }
   $('colors').append(hex)
   function preview(){
     $('folderPreview').replaceChildren(folderMark(draft))
     for(const b of $('colors').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.color===draft.color?.toLowerCase()))
-    for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.name===draft.icon))
+    for(const b of grid.children)b.setAttribute('aria-pressed',String((b as HTMLElement).dataset.name===draft.icon))
   }
   function paint(append=false){
+    if(!names){
+      preview()
+      $('iconCount').textContent='Loading icons…'
+      import('../icons/names.js').then(module=>{
+        names=module.default
+        if(dialog.open)paint()
+      }).catch(()=>{$('iconCount').textContent='Unable to load icons.'})
+      return
+    }
     const q=slug(filter.value)
     const signature=JSON.stringify([q,draft.iconWeight,draft.color,limit])
     if(!append&&signature===lastGrid){grid.scrollTop=0;preview();return}
@@ -59,11 +70,11 @@ export function folderEditor({api,run,updated}){
     $('iconCount').textContent=found.length?Math.min(limit,found.length)+' of '+found.length:'No matching icons'
     $('moreIcons').hidden=found.length<=limit
     preview()
-    if(append)grid.children[start]?.focus()
+    if(append)(grid.children[start] as HTMLElement)?.focus()
   }
   hex.oninput=()=>{if(/^#[a-f0-9]{6}$/i.test(hex.value)){draft.color=hex.value;paint()}}
   filter.oninput=()=>{limit=48;paint()}
-  filter.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();grid.firstElementChild?.focus()}}
+  filter.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(grid.firstElementChild as HTMLElement)?.focus()}}
   $('moreIcons').onclick=()=>{limit+=48;paint(true)}
   $('iconWeight').onchange=()=>{draft.iconWeight=$('iconWeight').value;paint()}
   $('resetIcon').onclick=()=>{draft.icon='';preview()}
@@ -73,9 +84,9 @@ export function folderEditor({api,run,updated}){
     e.preventDefault()
     draft.name=$('collectionName').value.trim()
     draft.description=$('collectionDescription').value.trim()
-    const patch={}
-    for(const k of ['name','description','color','icon','iconWeight']){
-      if((draft[k]??'')!==(original[k]??''))patch[k]=draft[k]
+    const patch:Record<string,string>={}
+    for(const k of ['name','description','color','icon','iconWeight'] as const){
+      if((draft[k]??'')!==(original[k]??''))patch[k]=draft[k]??''
     }
     if(!Object.keys(patch).length){dialog.close();return}
     return run(async()=>{
@@ -89,7 +100,7 @@ export function folderEditor({api,run,updated}){
         })
         dialog.close()
         updated(result)
-      }catch(error){$('folderError').textContent=error.message}
+      }catch(error){$('folderError').textContent=errorMessage(error)}
       finally{
         $('folderForm').inert=false
         $('folderSave').disabled=$('folderCancel').disabled=false
@@ -97,13 +108,13 @@ export function folderEditor({api,run,updated}){
       }
     })
   }
-  return folder=>{
+  return (folder?:Folder)=>{
     if(!folder)return
     original={...folder}
     draft={...folder}
     $('collectionName').value=folder.name
     $('collectionDescription').value=folder.description??''
-    hex.value=/^#[a-f0-9]{6}$/i.test(folder.color)?folder.color:'#2463db'
+    hex.value=/^#[a-f0-9]{6}$/i.test(folder.color??'')?folder.color!:'#2463db'
     $('iconWeight').value=folder.iconWeight || 'regular'
     if(!$('iconWeight').value)$('iconWeight').value='regular'
     $('iconWeight').sync?.()

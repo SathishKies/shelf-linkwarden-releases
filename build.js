@@ -1,4 +1,17 @@
-import {cpSync, writeFileSync, rmSync, readFileSync, existsSync} from 'node:fs'
+import {stripTypeScriptTypes} from 'node:module'
+import {join} from 'node:path'
+import {mkdirSync,readdirSync,cpSync, writeFileSync, rmSync, readFileSync, existsSync} from 'node:fs'
+// Generate plain modules for browser fixtures and both extension targets.
+// Keep generated files out of the source archive and version control.
+const modules=join('src','lib')
+const output=new Map()
+for(const name of readdirSync('typed')){
+  if(!name.endsWith('.ts') || name.endsWith('.d.ts'))continue
+  const text=readFileSync(join('typed',name),'utf8')
+  output.set(name.slice(0,-3)+'.js',stripTypeScriptTypes(text))
+}
+mkdirSync(modules,{recursive:true})
+for(const [name,js] of output)writeFileSync(join(modules,name),js)
 const config=existsSync('firefox-release.json') ? JSON.parse(readFileSync('firefox-release.json','utf8')) : {}
 for (const target of ['chrome','firefox']) {
   const chrome = target === 'chrome'
@@ -23,7 +36,8 @@ for (const target of ['chrome','firefox']) {
   }
   const dir = 'dist/' + target
   rmSync(dir,{recursive:true,force:true})
-  cpSync('src',dir,{recursive:true})
+  cpSync('src',dir,{recursive:true,filter:path=>path!==modules})
+  mkdirSync(join(dir,'lib'),{recursive:true})
+  for(const [name,js] of output)writeFileSync(join(dir,'lib',name),js)
   writeFileSync(dir+'/manifest.json',JSON.stringify(manifest,null,2)+'\n')
 }
-

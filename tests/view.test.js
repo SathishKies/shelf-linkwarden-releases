@@ -118,13 +118,13 @@ test('internal drag moves a saved card, copies an open tab and ignores external 
   assert.equal(rows.length,2)
   assert.equal(rows[1].collectionId,10)
 })
-test('context menu and three dots open editor; submit updates card',async()=>{
+test('context menu and hover controls open editor; submit updates card',async()=>{
   rows.splice(0,rows.length,{id:1,name:'One',url:'https://one.org/',collectionId:7,tags:['dev']})
   const b=await mount('board')
   const card=b.links.children[0]
-  card.children[1].onclick()
-  assert.ok(b.actions.open)
-  b.actions.hidePopover()
+  await card.children[1].children[0].onclick()
+  assert.ok(b.editor.open)
+  b.editor.close()
   card.oncontextmenu({clientX:200,clientY:100,preventDefault(){}})
   await b.edit.onclick()
   assert.ok(b.editor.open)
@@ -286,5 +286,37 @@ test('offline popup and board save locally, display pending rows and wake the wo
     assert.equal(copy.pending.length,2)
     assert.equal(copy.rows.length,3)
     assert.ok(wake>=2)
+  }finally{chrome.runtime.sendMessage=original;chrome.storage=previousStorage}
+})
+
+test('cached board opens without online list reads, then uses live reads on navigation',async()=>{
+  const original=chrome.runtime.sendMessage
+  const previousStorage=chrome.storage
+  const copy={key:'k',time:1,folders:[{id:7,name:'Work'}],
+    rows:Array.from({length:123},(_,i)=>({id:i+1,name:'Cached '+i,url:'https://example.org/'+i,collectionId:7,tags:[]}))}
+  const calls=[]
+  chrome.storage={local:{async get(){return {}},async set(){}},onChanged:{addListener(){}}}
+  chrome.runtime.sendMessage=async m=>{
+    calls.push(m.op)
+    switch(m.op){
+      case 'status':return {value:{key:'k',base:'https://server',supportsOffline:true}}
+      case 'snapshot':return {value:structuredClone(copy)}
+      case 'wake':return {value:true}
+      case 'list':return {value:{rows:[{...copy.rows[0],id:456}],next:null}}
+      default:return original(m)
+    }
+  }
+  try{
+    const b=await mount('board',false)
+    const grid=b.groups.children[0].children[1].children[0]
+    assert.equal(grid.childElementCount,123)
+    assert.equal(calls.includes('list')||calls.includes('collections'),false)
+    assert.ok(calls.includes('wake'))
+    await b.groups.children[0].children[0].children[1].onclick()
+    assert.equal(b.links.children[0].dataset.link,'456')
+    copy.key='another-account'
+    calls.length=0
+    await mount('board',false)
+    assert.ok(calls.includes('collections')&&calls.includes('list'))
   }finally{chrome.runtime.sendMessage=original;chrome.storage=previousStorage}
 })

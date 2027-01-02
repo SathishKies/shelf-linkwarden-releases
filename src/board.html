@@ -1,16 +1,23 @@
 <!doctype html>
 <html lang="en" class="shelfRoot"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="icons/32.png"><title>Shelf · Linkwarden</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
+<link rel="icon" href="icons/32.png"><title>Shelf · Linkwarden</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="canvas.css"><script type="module" src="app.js"></script></head>
 <body class="board"><header><b><svg class="shelfLogo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0968e5" stroke="none"/><path stroke="white" stroke-width="2.2" d="M8 8v15m5-15v15m5-13 5 13M6 24h20"/></svg><span>Shelf</span></b>
 <form id="search" role="search" hidden>
 <button title="Search" aria-label="Search"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg></button>
-<input type="search" id="query" aria-label="Search bookmarks, collections, tags and tabs" placeholder="Search Shelf" aria-keyshortcuts="/" required>
+<input type="search" id="query" aria-label="Search bookmarks, collections, tags and tabs" placeholder="Search bookmarks, collections and tabs" aria-keyshortcuts="/" required>
 <kbd aria-hidden="true">/</kbd></form>
-<div class="row"><button class="quiet" id="helpButton" popovertarget="helpPanel" title="Help and shortcuts" aria-label="Help and shortcuts"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.5M12 17h.01"/></svg></button>
-<button class="quiet" id="refresh" title="Refresh library" aria-label="Refresh library"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg></button><button class="quiet" id="settings" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button></div></header>
+<div class="row">
+<div id="connection" hidden><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Zm37.66-93.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L144,148.69l42.34-42.35A8,8,0,0,1,197.66,106.34Z"/></svg><span id="syncLabel">Connected</span></div>
+<button id="addBookmark" hidden aria-label="Add bookmark" title="Add bookmark"><svg aria-hidden="true" class="glyph" width="17" height="17" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg><span>Add bookmark</span></button>
+<button class="quiet" id="helpButton" popovertarget="helpPanel" title="Help and shortcuts" aria-label="Help and shortcuts"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.5M12 17h.01"/></svg></button>
+<button class="quiet" id="refresh" title="Refresh library" aria-label="Refresh library"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg></button><button class="quiet" id="settings" aria-label="Account settings" aria-haspopup="dialog" title="Account settings"><span class="avatar">S</span></button></div></header>
+<dialog id="accountPanel" aria-label="Account settings">
+<div class="accountHead"><span class="avatar">S</span><strong id="accountTitle">My account</strong><button id="closeAccount" class="quiet" aria-label="Close account settings">×</button></div>
+<iframe id="accountFrame" title="Linkwarden connection"></iframe>
+</dialog>
 <aside id="helpPanel" popover aria-label="Using Shelf">
 <h2>Using Shelf</h2>
-<p>Drag an open tab to a collection to save it. Drag a bookmark to another collection to move it.</p>
+<p>Drag an open tab to a collection to save it. Drag between tabs or use Alt + ↑ / ↓ on a focused tab to rearrange your browser tabs. Drag a bookmark to another collection to move it.</p>
 <p>Right-click a bookmark to edit or move it. Drag between cards to change their order.</p>
 <dl><dt>Search bookmarks</dt><dd><kbd>/</kbd></dd><dt>Reorder a focused bookmark</dt><dd><kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd></dd><dt>Dismiss or cancel</dt><dd><kbd>Esc</kbd></dd></dl>
 <p>Use More → Select bookmarks to move several links. Choose Custom order to drag collection headings or use Alt + ↑ / ↓. Drop selected tabs on + to create a collection.</p><p>Changes saved offline sync automatically when Linkwarden is available.</p>
@@ -20,23 +27,30 @@
 <small hidden id="offline" role="status"></small>
 <main hidden id="workspace" data-panel="center">
 <div id="paneSwitch" role="group" aria-label="Show panel">
-<button id="showLibrary" aria-pressed="false" aria-controls="libraryPane">Tags</button>
+<button id="showLibrary" aria-pressed="false" aria-controls="libraryPane">Library</button>
 <button id="showCenter" aria-pressed="true" aria-controls="centerPane">Bookmarks</button>
 <button id="showTabs" aria-pressed="false" aria-controls="openPane">Open tabs</button>
 </div>
-<nav id="libraryPane" class="panel" aria-label="Tags">
-<button id="allCollections"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>All collections</span><small id="libraryTotal"></small></button>
-<button class="quiet libraryShortcut" id="stars"><span aria-hidden="true">☆</span>Starred</button>
-<button class="quiet libraryShortcut" id="duplicates"><span aria-hidden="true">⧉</span>Duplicates</button>
-<div class="panelTitle"><h2>Tags</h2></div>
-<div class="scroll" id="libraryScroll" tabindex="0" role="region" aria-label="Browse tags">
+<nav id="libraryPane" class="panel" aria-label="Library">
+<div class="scroll" id="libraryScroll" tabindex="0" role="region" aria-label="Collections and tags">
+<button id="allCollections"><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z"/></svg><span>Overview</span><small id="libraryTotal" hidden></small></button>
+<button class="quiet libraryShortcut" id="stars"><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg>Starred</button>
+<button class="quiet libraryShortcut" id="recent" title="Latest 30 saved bookmarks"><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></svg>Recent</button>
+<button class="quiet libraryShortcut" id="duplicates"><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg>Duplicates</button>
+<button class="quiet libraryShortcut" id="showTags" aria-controls="tagPanel" aria-expanded="false"><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z"/></svg>Tags <svg aria-hidden="true" class="glyph" width="14" height="14" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></button>
+<div id="tagPanel" hidden>
 <div class="tagSearch"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg><input id="tagFilter" type="search" placeholder="Filter tags" aria-label="Filter loaded tags" hidden></div>
 <div id="tagList"></div><small id="tagState" role="status">Loading tags…</small>
-<button id="tagMore" class="quiet" hidden>More tags</button></div></nav>
-<div id="leftSizer" class="sizer" role="separator" aria-label="Tags width" aria-orientation="vertical" tabindex="0"></div>
+<button id="tagMore" class="quiet" hidden>More tags</button></div>
+<div class="railTitle"><h2>Collections</h2><button class="quiet" id="railAdd" title="Add collection" aria-label="Add collection"><svg aria-hidden="true" class="glyph" width="17" height="17" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></button></div>
+<div id="railFolders"></div></div>
+<div class="railFoot">
+<button id="serverInfo" aria-haspopup="dialog"><span class="avatar">S</span><span><b id="profileName">My account</b><small id="instance"></small></span><svg aria-hidden="true" class="glyph" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,170.34a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-48-48a8,8,0,0,1,11.32-11.32L128,212.69l42.34-42.35A8,8,0,0,1,181.66,170.34Zm-96-84.68L128,43.31l42.34,42.35a8,8,0,0,0,11.32-11.32l-48-48a8,8,0,0,0-11.32,0l-48,48A8,8,0,0,0,85.66,85.66Z"/></svg></button>
+</div></nav>
+<div id="leftSizer" class="sizer" role="separator" aria-label="Library width" aria-orientation="vertical" tabindex="0"></div>
 <div id="rightSizer" class="sizer" role="separator" aria-label="Open tabs width" aria-orientation="vertical" tabindex="0"></div>
 <button id="shade" aria-label="Return to bookmarks" tabindex="-1"></button>
-<button class="paneToggle" id="toggleLibrary" aria-controls="libraryPane" aria-expanded="true" title="Hide tags" aria-label="Hide tags"><span aria-hidden="true"></span></button>
+<button class="paneToggle" id="toggleLibrary" aria-controls="libraryPane" aria-expanded="true" title="Hide library" aria-label="Hide library"><span aria-hidden="true"></span></button>
 <section id="centerPane" class="panel" aria-labelledby="heading"><div class="panelTitle"><button class="quiet" id="home" aria-label="Collections" title="Back to collections" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M14 5l-7 7 7 7"/></svg><span>Collections</span></button><h1 tabindex="-1" id="heading">Library</h1><small id="folderCount"></small><button class="quiet editFolder" id="editCurrent" title="Edit collection" aria-label="Edit collection" hidden></button><button class="quiet" id="open" hidden>Open all</button>
 <div id="tools" hidden role="group" aria-label="Collection view">
 <div class="sortControl" title="Sort collections"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M3 6h11M3 12h8M3 18h5M18 5v14m-4-4 4 4 4-4"/></svg><select id="sortGroups" aria-label="Collection order"><option value="server">Linkwarden order</option><option value="alpha">A–Z</option><option value="desc">Z–A</option><option value="star">Starred first</option><option value="date">Newest first</option><option value="old">Oldest first</option><option value="reverse">Reverse Linkwarden order</option><option value="custom">Custom order</option></select></div>
@@ -56,13 +70,13 @@
 <small id="orderHint" hidden>Drag to reorder · Alt + ← / →</small>
 <div id="bookmarkScroll" tabindex="0" class="scroll" role="region" aria-label="Saved bookmarks"><div id="scope" hidden><button class="quiet" id="globalSearch">All</button><button class="quiet" id="inside"></button></div><div id="matches" hidden></div><div id="groups" hidden></div><p hidden id="empty"></p><div id="links"></div><button hidden id="more">Load more</button></div></section>
 <button class="paneToggle" id="toggleTabs" aria-controls="openPane" aria-expanded="true" title="Hide open tabs" aria-label="Hide open tabs"><span aria-hidden="true"></span></button>
-<aside id="openPane" class="panel" aria-label="Open tabs"><div class="panelTitle"><h2>Open tabs</h2><small id="tabCount"></small><button class="quiet" id="session" title="Save all tabs in a new collection">Save window</button></div>
+<aside id="openPane" class="panel" aria-label="Open tabs"><div class="panelTitle"><svg aria-hidden="true" class="glyph" width="22" height="22" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V184h16a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM184,88v16H40V88Zm0,112H40V120H184v80Zm32-32H200V88a16,16,0,0,0-16-16H72V56H216Z"/></svg><h2>Open tabs</h2><small id="tabCount"></small></div>
 <div class="scroll" id="openScroll" tabindex="0" role="region" aria-label="Tab list and destination">
-<div id="windows" hidden><select id="windowChoice" aria-label="Browser window"></select></div><div id="saveFields" hidden><small id="count"></small>
+<small class="tabInstruction">Drag to reorder or save to a collection.</small><div id="windows" hidden><select id="windowChoice" aria-label="Browser window"></select></div><div id="saveFields" hidden><small id="count"></small>
 <label>Save into<select id="dest"></select></label>
 <label id="newLabel">New collection<input id="newName" maxlength="2048" placeholder="Collection name"></label>
 <label>Tags <small>(optional)</small><input id="tags" placeholder="research, design"></label>
-</div><div id="tabs"></div></div>
+</div><div id="tabs"></div><button class="quiet" id="session" title="Save all tabs in a new collection"><svg aria-hidden="true" class="glyph" width="19" height="19" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg>Save all tabs</button></div>
 <div class="saveBar" id="saveBar" hidden><button id="save">Save selected</button></div></aside>
 </main>
 <p id="status" role="status" tabindex="0">Opening your library…</p>
@@ -103,4 +117,15 @@
 <p id="editError" role="alert"></p>
 <div class="row"><button type="button" id="cancel" class="quiet">Cancel</button>
 <button id="apply">Save changes</button></div></form></dialog>
+<dialog id="bookmarkDialog" aria-labelledby="bookmarkHeading">
+<form id="bookmarkForm">
+<h2 id="bookmarkHeading">Add bookmark</h2>
+<label>Web address<input id="bookmarkURL" type="url" required maxlength="2048" placeholder="https://example.com" autocomplete="off" autofocus></label>
+<label>Title<input id="bookmarkTitle" maxlength="2048" placeholder="Use the website name"></label>
+<label>Collection<select id="bookmarkDest" aria-label="Collection"></select></label>
+<label id="bookmarkNew" hidden>New collection<input id="bookmarkName" maxlength="2048"></label>
+<label>Tags<input id="bookmarkTags" placeholder="Separate tags with commas"></label>
+<p id="bookmarkError" role="alert"></p>
+<div class="row"><button id="bookmarkCancel" type="button" class="quiet">Cancel</button><button id="bookmarkSubmit">Save bookmark</button></div>
+</form></dialog>
 </body></html>

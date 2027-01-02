@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {placement,verifyPrefix,tagPage} from '../src/order.js'
+import {placement,verifyPrefix,tagPage} from '../src/lib/order.js'
 import {client} from '../src/api.js'
 import {tabIcon} from '../src/live.js'
-import {capture} from '../src/core.js'
+import {capture} from '../src/lib/core.js'
 
 const account={base:'https://server.test',token:'fixture'}
 test('drop order uses predecessor after removing the dragged card',()=>{

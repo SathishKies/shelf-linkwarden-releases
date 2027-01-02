@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {arrange,repeats,groupTabs} from '../src/workspace.js'
+import {arrange,repeats,groupTabs} from '../src/lib/workspace.js'
 import {preferences} from '../src/preferences.js'
 
 const folders=[{id:1,name:'Beta',createdAt:'2026-02-14'},{id:2,name:'Alpha'},{id:3,name:'Alpha 2',createdAt:'2026-01-04'}]

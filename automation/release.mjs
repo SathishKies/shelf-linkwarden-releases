@@ -60,13 +60,13 @@ if(downloaded)assert(extra,'Supply the signed XPI downloaded after delayed appro
 else if(action!=='prepare')assert(WEB_EXT_API_KEY&&WEB_EXT_API_SECRET,'Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET in the release environment')
 
 
-for(const name of ['build.js','build-icons.js','package.json','src'])cpSync(join(root,name),join(work,name),{recursive:true})
+for(const name of ['build.js','build-icons.js','package.json','package-lock.json','tsconfig.json','typed','src'])cpSync(join(root,name),join(work,name),{recursive:true,filter:path=>path!==join(root,'src','lib')})
 writeFileSync(join(work,'firefox-release.json'),JSON.stringify({version,update_url:urls.feed,chromium_update_url:helium?.url},null,2))
-writeFileSync(join(work,'BUILD.txt'),'Run node build.js with Node 26 in this directory. Compare dist/firefox with the submitted XPI. No dependencies required. The build copies the included source and generates manifest.json from firefox-release.json. To regenerate optional icon data run npm install --ignore-scripts --no-save @phosphor-icons/core@2.1.1 then node build-icons.js before building. See src/icons for credits.\n')
+writeFileSync(join(work,'BUILD.txt'),'Run node build.js with Node 26 in this directory. Compare dist/firefox with the submitted XPI. No dependencies required. The build uses node:module to strip erasable types from typed/*.ts, copies the browser source and generates manifest.json from firefox-release.json. To regenerate optional icon data run npm install --ignore-scripts --no-save @phosphor-icons/core@2.1.1 then node build-icons.js before building. See src/icons for credits.\n')
 const source=zipSync(files(work))
 run(process.execPath,['build.js'])
 cpSync(join(root,'tests'),join(work,'tests'),{recursive:true})
-run(process.execPath,['--test'])
+run(process.execPath,['--test','tests/*.test.js'])
 const dir=join(work,'dist/firefox')
 const expected=files(dir)
 const manifest=JSON.parse(expected['manifest.json'])

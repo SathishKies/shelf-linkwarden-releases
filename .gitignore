@@ -5,3 +5,5 @@ dist/
 .env.*
 *.pem
 *.key
+/node_modules/
+/src/lib/
